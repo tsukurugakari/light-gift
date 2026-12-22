@@ -19,6 +19,9 @@ static float currentDuty = 0.0f;
 static volatile uint16_t rxDutyPermille = 0;
 static volatile uint32_t rxLastMs = 0;
 static volatile bool rxSeen = false;
+// The ESP-NOW receive callback runs in the Wi-Fi task, not in loop(), so the
+// receive state is written and read under this lock.
+static portMUX_TYPE rxMux = portMUX_INITIALIZER_UNLOCKED;
 
 static void pwmWritePercent(float pct) {
   pct = lg::clampf(pct, 0.0f, kDutyCap);
@@ -35,9 +38,11 @@ static void handlePacket(const uint8_t* data, int len) {
   lg::Packet p;
   memcpy(&p, data, sizeof(p));
   if (p.magic != lg::kMagic) return;
+  portENTER_CRITICAL(&rxMux);
   rxDutyPermille = p.duty_permille;
   rxLastMs = millis();
   rxSeen = true;
+  portEXIT_CRITICAL(&rxMux);
 }
 #if defined(ESP_ARDUINO_VERSION) && ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
 static void onRecv(const esp_now_recv_info_t*, const uint8_t* data, int len) {
@@ -122,9 +127,16 @@ void loop() {
       Serial.println("self-test aborted, following sender");
     }
   } else {  // Follow
-    if (rxSeen) {
-      const float age = (now - rxLastMs) / 1000.0f;
-      target = lg::failsafeDuty(rxDutyPermille / 10.0f, age, 2.0f, 2.0f);
+    // Snapshot the receive state first, then take the current time, so the
+    // packet can never look newer than "now".
+    portENTER_CRITICAL(&rxMux);
+    const bool seen = rxSeen;
+    const uint16_t dutyPermille = rxDutyPermille;
+    const uint32_t lastMs = rxLastMs;
+    portEXIT_CRITICAL(&rxMux);
+    if (seen) {
+      const float age = lg::secondsSince(millis(), lastMs);
+      target = lg::failsafeDuty(dutyPermille / 10.0f, age, 2.0f, 2.0f);
     } else {
       target = 0.0f;
     }

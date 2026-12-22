@@ -23,6 +23,10 @@ int main() {
   check("failsafe hold", failsafeDuty(30,1.5f)==30.0f, failsafeDuty(30,1.5f));
   check("failsafe mid", std::fabs(failsafeDuty(30,3.0f)-15.0f)<0.01, failsafeDuty(30,3.0f));
   check("failsafe out", failsafeDuty(30,5.0f)==0.0f, failsafeDuty(30,5.0f));
+  check("age normal", std::fabs(secondsSince(3000,1000)-2.0f)<1e-4, secondsSince(3000,1000));
+  check("age packet after now", secondsSince(1000,1001)==0.0f, secondsSince(1000,1001));
+  check("age millis wrap", std::fabs(secondsSince(5u,0xFFFFFFFFu-994u)-1.0f)<1e-4, secondsSince(5u,0xFFFFFFFFu-994u));
+  check("failsafe with late stamp", failsafeDuty(30,secondsSince(1000,1001))==30.0f, failsafeDuty(30,secondsSince(1000,1001)));
   double mn=100,mx=0; for(double t=0;t<30;t+=0.01){double d=syntheticDutyPercent((float)t); mn=d<mn?d:mn; mx=d>mx?d:mx;}
   check("synthetic range", mn>15 && mx<45, mx-mn);
   printf("synthetic min=%.1f max=%.1f packet=%zu bytes\n", mn, mx, sizeof(Packet));

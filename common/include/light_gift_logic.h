@@ -45,6 +45,14 @@ inline float failsafeDuty(float last_duty, float seconds_since_packet,
   return last_duty * k;
 }
 
+// Seconds since the last packet. If the packet was stamped after now_ms was taken
+// (receive callback ran in between), treat it as just received instead of letting
+// the unsigned subtraction wrap to ~49 days.
+inline float secondsSince(uint32_t now_ms, uint32_t last_ms) {
+  const int32_t d = (int32_t)(now_ms - last_ms);
+  return d > 0 ? d / 1000.0f : 0.0f;
+}
+
 // Synthetic flicker for receiver self-test: sum of sines in 0.5..3 Hz band.
 // Returns duty percent around centre 30%, amplitude +/-10%.
 inline float syntheticDutyPercent(float t_s) {
