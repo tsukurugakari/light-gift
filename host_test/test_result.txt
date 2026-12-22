@@ -1,0 +1,17 @@
+map centre                   PASS got=32.500
+map brighter                 PASS got=45.000
+map dimmer                   PASS got=20.000
+map flame out                PASS got=0.000
+map dying                    PASS got=8.571
+map cap                      PASS got=45.000
+lowpass settles              PASS got=2400.001
+lowpass smooths 100Hz        PASS got=2555.643
+slew rise                    PASS got=6.000
+slew fall                    PASS got=38.000
+failsafe hold                PASS got=30.000
+failsafe mid                 PASS got=15.000
+failsafe out                 PASS got=0.000
+synthetic range              PASS got=18.547
+synthetic min=20.2 max=38.7 packet=14 bytes
+packet size                  PASS got=14.000
+RESULT: ALL PASS
