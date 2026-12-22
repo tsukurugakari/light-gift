@@ -19,6 +19,7 @@ static float currentDuty = 0.0f;
 static volatile uint16_t rxDutyPermille = 0;
 static volatile uint32_t rxLastMs = 0;
 static volatile bool rxSeen = false;
+static volatile uint32_t rxCount = 0;  // accepted packets
 // The ESP-NOW receive callback runs in the Wi-Fi task, not in loop(), so the
 // receive state is written and read under this lock.
 static portMUX_TYPE rxMux = portMUX_INITIALIZER_UNLOCKED;
@@ -42,6 +43,7 @@ static void handlePacket(const uint8_t* data, int len) {
   rxDutyPermille = p.duty_permille;
   rxLastMs = millis();
   rxSeen = true;
+  rxCount++;
   portEXIT_CRITICAL(&rxMux);
 }
 #if defined(ESP_ARDUINO_VERSION) && ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
@@ -59,6 +61,7 @@ static Mode mode = Mode::WaitButton;
 static uint32_t testStartMs = 0;
 static uint32_t lastTickMs = 0;
 static bool prevButton = true;
+static lg::FailsafeLatch failsafe;
 
 static float selfTestTarget(float t) {
   // t seconds since test start.
@@ -133,10 +136,11 @@ void loop() {
     const bool seen = rxSeen;
     const uint16_t dutyPermille = rxDutyPermille;
     const uint32_t lastMs = rxLastMs;
+    const uint32_t count = rxCount;
     portEXIT_CRITICAL(&rxMux);
     if (seen) {
       const float age = lg::secondsSince(millis(), lastMs);
-      target = lg::failsafeDuty(dutyPermille / 10.0f, age, 2.0f, 2.0f);
+      target = lg::failsafeTarget(failsafe, count, dutyPermille / 10.0f, age, 2.0f, 2.0f);
     } else {
       target = 0.0f;
     }

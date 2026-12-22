@@ -12,9 +12,14 @@ failsafe hold                PASS got=30.000
 failsafe mid                 PASS got=15.000
 failsafe out                 PASS got=0.000
 age normal                   PASS got=2.000
-age packet after now         PASS got=0.000
 age millis wrap              PASS got=1.000
-failsafe with late stamp     PASS got=30.000
+age 24.9 days stays long     PASS got=2147483.750
+latch follows                PASS got=30.000
+latch fades                  PASS got=15.000
+latch expires                PASS got=0.000
+latch off at 24.9 days       PASS got=0.000
+latch off after 49.7-day wrap PASS got=0.000
+latch new packet resumes     PASS got=30.000
 synthetic range              PASS got=18.547
 synthetic min=20.2 max=38.7 packet=14 bytes
 packet size                  PASS got=14.000
