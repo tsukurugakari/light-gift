@@ -45,6 +45,37 @@ inline float failsafeDuty(float last_duty, float seconds_since_packet,
   return last_duty * k;
 }
 
+// Seconds since the last packet. The caller must read last_ms before taking
+// now_ms, so now_ms is never older than last_ms; plain unsigned subtraction then
+// stays correct across a millis() wrap. Long outages are handled by FailsafeLatch,
+// not here.
+inline float secondsSince(uint32_t now_ms, uint32_t last_ms) {
+  return (uint32_t)(now_ms - last_ms) / 1000.0f;
+}
+
+// Once the fail-safe has faded to zero, stay off until a new packet arrives.
+// rx_count is incremented by the receive callback for every accepted packet.
+// Without this latch, the elapsed time would wrap after ~49.7 days of outage
+// and the last duty would come back without a new packet.
+struct FailsafeLatch {
+  bool expired = false;
+  uint32_t lastCount = 0;
+};
+inline float failsafeTarget(FailsafeLatch& s, uint32_t rx_count, float last_duty,
+                            float seconds_since_packet,
+                            float timeout_s = 2.0f, float fade_s = 2.0f) {
+  if (rx_count != s.lastCount) {  // new packet: leave the expired state
+    s.lastCount = rx_count;
+    s.expired = false;
+  }
+  if (s.expired) return 0.0f;
+  if (seconds_since_packet >= timeout_s + fade_s) {
+    s.expired = true;
+    return 0.0f;
+  }
+  return failsafeDuty(last_duty, seconds_since_packet, timeout_s, fade_s);
+}
+
 // Synthetic flicker for receiver self-test: sum of sines in 0.5..3 Hz band.
 // Returns duty percent around centre 30%, amplitude +/-10%.
 inline float syntheticDutyPercent(float t_s) {
